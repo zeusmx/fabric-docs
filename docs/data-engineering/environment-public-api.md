@@ -3,8 +3,9 @@ title: Manage the Environment Through Public APIs
 description: This article gives an overview of the public APIs of the environment. It also describes the best practice of using the environment APIs.
 ms.reviewer: shuaijunye
 ms.topic: how-to
-ms.date: 03/06/2026
+ms.date: 12/21/2026
 ms.search.form: Manage the environment through public APIs
+ai-usage: ai-assisted
 ---
 
 # Manage the environment through public APIs
@@ -131,6 +132,10 @@ Below are a few examples covering the scenarios when managing staging libraries.
 |Staging|[Upload custom library](/rest/api/fabric/environment/staging/upload-custom-library)|Upload a custom package in environment. This API allows one file upload at a time. The supported file formats are .jar, .py, .whl, and .tar.gz.|New API.|
 |Staging|[Delete custom library](/rest/api/fabric/environment/staging/delete-custom-library)|Delete a custom package from the environment. Put the custom package full name with the extension in the API request to get it removed.|New API.|
 |Published|[Export external libraries](/rest/api/fabric/environment/published/export-external-libraries)|Get the published external libraries as an *environment.yml* file.|New API.|
+|Staging|[Upload Maven pom](/rest/api/fabric/environment/staging/upload-maven-pom)|Upload a Maven *pom.xml* file into the environment. It replaces any existing staged *pom.xml* file.|New API.|
+|Staging|[Export Maven xml](/rest/api/fabric/environment/staging/export-maven-xml)|Get the staged Maven *pom.xml* file exactly as it was stored.|New API.|
+|Staging|[Delete Maven pom](/rest/api/fabric/environment/staging/delete-maven-pom)|Delete the staged Maven *pom.xml* file, which removes all Maven dependencies from the next publish.|New API.|
+|Published|[Export Maven xml](/rest/api/fabric/environment/published/export-maven-xml)|Get the Maven *pom.xml* file from the last successful publish.|New API.|
 
 ### APIs without update
 
@@ -250,6 +255,50 @@ Use the [Remove external library](/rest/api/fabric/environment/staging/remove-ex
       "version": "0.18.0"
     }
     ```
+
+> [!NOTE]
+> The Maven *pom.xml* entry in the library list can't be removed with this API. Use the [Delete Maven pom](/rest/api/fabric/environment/staging/delete-maven-pom) API instead.
+
+#### Manage Maven libraries
+
+Use the Maven APIs to manage the *pom.xml* file that declares the environment's Java and Scala dependencies. An environment holds one *pom.xml* file. Uploading a file replaces the staged file completely; Fabric doesn't merge dependency entries. For the supported *pom.xml* content, including private Maven repositories, see [Add library from Maven](environment-manage-library.md#add-library-from-maven) and [Add Maven libraries from a private repository](environment-manage-library.md#add-maven-libraries-from-a-private-repository).
+
+> [!NOTE]
+>
+> - Maven libraries require runtime 2.0 or later. Upload is rejected if the staged runtime is earlier than 2.0.
+> - Upload and delete are rejected while a publish operation is in progress.
+> - The *pom.xml* file can't exceed 1 MiB.
+> - Upload validates the file before storing it: the XML must be well-formed, the project coordinates must be valid, and repository declarations can't contain credentials. If validation fails, the staged *pom.xml* file and other staged libraries don't change. A successful upload doesn't confirm that dependencies exist or that referenced connections are accessible; Fabric checks them during publish.
+> - The staged and published library lists show the *pom.xml* file as one `External` library entry.
+
+- Upload a *pom.xml* file. Send the file content as the request body with the `application/octet-stream` content type. This API requires write permission for the environment.
+
+    ```http
+    POST https://api.fabric.microsoft.com/v1/workspaces/{{WORKSPACE_ID}}/environments/{{ARTIFACT_ID}}/staging/libraries/external/maven
+    Content-Type: application/octet-stream
+
+    <contents of pom.xml>
+    ```
+
+- Export the staged *pom.xml* file. The response returns the file byte-for-byte as stored, whether it was saved through the API, the Fabric portal, or Git. The API returns `404` if no *pom.xml* file is staged.
+
+    ```http
+    GET https://api.fabric.microsoft.com/v1/workspaces/{{WORKSPACE_ID}}/environments/{{ARTIFACT_ID}}/staging/libraries/external/maven
+    ```
+
+- Export the published *pom.xml* file. The response contains the *pom.xml* file from the last successful publish, encoded as UTF-8. The API returns `404` if no *pom.xml* file is published.
+
+    ```http
+    GET https://api.fabric.microsoft.com/v1/workspaces/{{WORKSPACE_ID}}/environments/{{ARTIFACT_ID}}/libraries/external/maven
+    ```
+
+- Delete the staged *pom.xml* file. Other staged libraries and the published libraries aren't affected.
+
+    ```http
+    DELETE https://api.fabric.microsoft.com/v1/workspaces/{{WORKSPACE_ID}}/environments/{{ARTIFACT_ID}}/staging/libraries/external/maven
+    ```
+
+After you upload or delete the *pom.xml* file, [publish the environment](#trigger-the-publish-operation-of-the-environment) to apply the change.
 
 ### Manage staging Spark compute
 
