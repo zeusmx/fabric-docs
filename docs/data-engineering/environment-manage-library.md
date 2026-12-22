@@ -245,7 +245,9 @@ Use the Maven endpoint of the repository. A Python endpoint, such as an Azure Ar
 
 #### Reference the connection in your pom.xml file
 
-Add a `<repository>` entry for each private repository. Set `<id>` to the connection ID (a GUID), and don't include a `<url>` element. Fabric gets the URL and credentials from the connection. Declare your dependencies with standard Maven coordinates. The `pom.xml` file can contain only dependency and repository declarations.
+Add a `<repository>` entry for each private repository. Set `<id>` to the connection ID, and don't include a `<url>` element. Fabric gets the URL and credentials from the connection. In the following example, replace `YOUR_AZURE_ARTIFACTS_CONNECTION_ID` and `YOUR_JFROG_CONNECTION_ID` with your connection ID GUIDs. Declare your dependencies with standard Maven coordinates.
+
+Besides the project coordinates, the `pom.xml` file can contain only dependency and repository declarations. Sections such as `<parent>`, `<build>`, `<plugins>`, `<profiles>`, `<modules>`, `<pluginRepositories>`, and `<distributionManagement>` aren't supported.
 
 ```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -255,10 +257,10 @@ Add a `<repository>` entry for each private repository. Set `<id>` to the connec
   <version>1.0.0</version>
   <repositories>
     <repository>
-      <id><YOUR_AZURE_ARTIFACTS_CONNECTION_ID></id>
+      <id>YOUR_AZURE_ARTIFACTS_CONNECTION_ID</id>
     </repository>
     <repository>
-      <id><YOUR_JFROG_CONNECTION_ID></id>
+      <id>YOUR_JFROG_CONNECTION_ID</id>
     </repository>
     <repository>
       <id>contoso-public</id>
